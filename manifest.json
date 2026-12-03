@@ -1,1 +1,19 @@
-{"name":"جعبه ابزار روزمره","short_name":"جعبه ابزار","description":"هشت ابزار کاربردی در یک PWA","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f5fa","theme_color":"#111827","lang":"fa","dir":"rtl","icons":[{"src":"icons/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "جعبه ابزار روزمره",
+  "short_name": "جعبه ابزار",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f4fa",
+  "theme_color": "#172033",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
