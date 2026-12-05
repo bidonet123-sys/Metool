@@ -129,18 +129,51 @@ function dueItems(){
   .map(x=>({...x,_time:persianDateToComparable(x.due)}))
   .filter(x=>x._time!==null&&x._time<=today.getTime()+3*86400000).sort((a,b)=>a._time-b._time);
 }
-function installments(){
- const a=get('installments'),people=get('people'),unpaid=a.filter(x=>!x.paid),sum=unpaid.reduce((n,x)=>n+(+x.amount||0),0);
- shell('🧾 مدیریت اقساط و سررسیدها',`<div class="summary"><div>کل اقساط<b>${fmt(a.length)}</b></div><div>پرداخت‌نشده<b>${fmt(unpaid.length)}</b></div><div>مانده اقساط<b>${fmt(sum)} تومان</b></div></div>
- <div class="badge" style="display:block;margin:10px 0">🔔 اعلان سررسید اقساط <span id="reminderStatus"></span><div class="row"><button onclick="enableDueReminders()">فعال‌سازی اعلان‌ها</button><button class="secondary" onclick="disableDueReminders()">غیرفعال‌سازی</button></div><small class="muted">یادآوری‌ها هنگام باز بودن سایت یا مراجعه دوباره بررسی می‌شوند؛ با بسته بودن کامل سایت اعلان پس‌زمینه ارسال نمی‌شود.</small></div>
- <h4>اقساط نزدیک و عقب‌افتاده</h4><div id="dueList"></div><h4>＋ ثبت قسط جدید</h4>
- <form id="if"><input name="title" placeholder="عنوان قسط / بابت چه چیزی؟" required><div class="row"><input name="amount" type="number" min="1" placeholder="مبلغ قسط (تومان)" required><input name="due" placeholder="سررسید شمسی ۱۴۰۵/۰۲/۱۵" required></div><select name="person"><option value="">بدون ارتباط با شخص</option>${people.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select><textarea name="memo" placeholder="توضیحات (اختیاری)"></textarea><button>ثبت قسط</button></form><h4>همه اقساط</h4>`);
- const st=document.querySelector('#reminderStatus');if(st)st.textContent='('+(localStorage.getItem(K+'dueReminder')==='1'?'فعال':'غیرفعال')+')';renderDueList();
- form('#if',f=>{if(persianDateToComparable(f.get('due'))===null)return alert('تاریخ سررسید را به شکل ۱۴۰۵/۰۲/۱۵ وارد کن.');let x=get('installments');x.unshift({id:id(),title:f.get('title'),amount:+f.get('amount'),due:f.get('due'),person:f.get('person'),memo:f.get('memo'),paid:false});put('installments',x);installments()});
- $('#list').innerHTML=a.map(x=>`<div class="item"><div class="info"><b>${esc(x.title)} • ${fmt(x.amount)} تومان</b><small>${esc(x.person||'بدون شخص')} • سررسید: ${esc(x.due)} • ${x.paid?'✅ پرداخت‌شده':dueLabel(x.due)}</small></div>${x.paid?'':`<button onclick="markInstallmentPaid(${x.id})">تسویه شد</button>`}<button class="danger" onclick="deleteInstallment(${x.id})">حذف</button></div>`).join('')||'<p class="muted">هنوز قسطی ثبت نشده است.</p>';
+function addJalaliMonths(dateStr, offset){
+ const [y,m,d]=dateStr.split(/[\/-]/).map(Number);
+ let total=y*12+(m-1)+offset, yy=Math.floor(total/12), mm=total%12+1;
+ let max=mm<=6?31:mm<=11?30:29, dd=Math.min(d,max);
+ return js(yy,mm,dd);
 }
-function markInstallmentPaid(i){let a=get('installments'),x=a.find(v=>v.id===i);if(x){x.paid=true;x.paidAt=js(...today());put('installments',a);installments()}}
-function deleteInstallment(i){if(confirm('این قسط حذف شود؟')){put('installments',get('installments').filter(x=>x.id!==i));installments()}}
+function installments(){
+ const accounts=get('installmentAccounts'), a=get('installments'), unpaid=a.filter(x=>!x.paid), sum=unpaid.reduce((n,x)=>n+(+x.amount||0),0);
+ shell('🧾 پرونده بانک‌ها و شرکت‌ها',`
+ <div class="summary"><div>بانک / شرکت‌ها<b>${fmt(accounts.length)}</b></div><div>قسط باقی‌مانده<b>${fmt(unpaid.length)}</b></div><div>مبلغ باقی‌مانده<b>${fmt(sum)} تومان</b></div></div>
+ <div class="badge" style="display:block;margin:10px 0">🔔 اعلان سررسید اقساط <span id="reminderStatus"></span><div class="row"><button onclick="enableDueReminders()">فعال‌سازی اعلان‌ها</button><button class="secondary" onclick="disableDueReminders()">غیرفعال‌سازی</button></div><small class="muted">اعلان‌ها هنگام باز بودن سایت یا مراجعه دوباره بررسی می‌شوند؛ با بسته بودن کامل سایت اعلان پس‌زمینه ارسال نمی‌شود.</small></div>
+ <h4>اقساط نزدیک و عقب‌افتاده</h4><div id="dueList"></div>
+ <h4>＋ ایجاد پروفایل بانک یا شرکت</h4>
+ <form id="accountForm">
+ <div class="row"><select name="kind"><option value="بانک">بانک</option><option value="شرکت">شرکت</option></select><input name="name" placeholder="نام بانک یا شرکت" required></div>
+ <div class="row"><input name="total" type="number" min="1" placeholder="تعداد کل اقساط" required><input name="remaining" type="number" min="0" placeholder="تعداد اقساط باقی‌مانده" required></div>
+ <div class="row"><input name="amount" type="number" min="1" placeholder="مبلغ هر قسط (تومان)" required><input name="due" placeholder="تاریخ سررسید قسط بعدی ۱۴۰۵/۰۲/۱۵" required></div>
+ <small class="muted">اقساط باقی‌مانده به‌صورت خودکار و ماهانه از تاریخ قسط بعدی ساخته می‌شوند. تعداد پرداخت‌شده برابر است با کل اقساط منهای اقساط باقی‌مانده.</small>
+ <button>ساخت پروفایل و ایجاد خودکار اقساط</button></form>
+ <h4>پروفایل‌ها</h4>`);
+ const st=document.querySelector('#reminderStatus');if(st)st.textContent='('+(localStorage.getItem(K+'dueReminder')==='1'?'فعال':'غیرفعال')+')';
+ renderDueList();
+ form('#accountForm',f=>{
+   const name=f.get('name').trim(), total=Number(f.get('total')), remaining=Number(f.get('remaining')), amount=Number(f.get('amount')), due=f.get('due').trim();
+   if(!name||!Number.isInteger(total)||!Number.isInteger(remaining)||remaining>total||remaining<0||amount<=0||persianDateToComparable(due)===null)return alert('اطلاعات را بررسی کن؛ تعداد باقی‌مانده نباید بیشتر از کل اقساط باشد و تاریخ باید شمسی معتبر باشد.');
+   const idv=id(), acc={id:idv,kind:f.get('kind'),name,total,remaining,amount,nextDue:due,created:js(...today())};
+   const rows=get('installments');
+   for(let i=0;i<remaining;i++){const no=total-remaining+i+1;rows.push({id:id(),accountId:idv,title:`قسط ${no} از ${total} • ${name}`,amount,due:addJalaliMonths(due,i),person:name,memo:'ایجاد خودکار از پروفایل اقساط',paid:false,number:no,total})}
+   const ac=get('installmentAccounts');ac.unshift(acc);put('installmentAccounts',ac);put('installments',rows);installments();
+ });
+ const currentAccounts=get('installmentAccounts');
+ $('#list').innerHTML=currentAccounts.map(ac=>{
+   const rows=get('installments').filter(x=>x.accountId===ac.id), left=rows.filter(x=>!x.paid), paid=ac.total-left.length;
+   return `<div class="item"><div class="info"><b>${ac.kind==='بانک'?'🏦':'🏢'} ${esc(ac.name)}</b><small>کل اقساط: ${fmt(ac.total)} • پرداخت‌شده: ${fmt(paid)} • باقی‌مانده: ${fmt(left.length)}<br>مبلغ هر قسط: ${fmt(ac.amount)} تومان • سررسید بعدی: ${esc(left[0]?.due||'تسویه کامل')}</small></div><button onclick="openInstallmentAccount(${ac.id})">مشاهده اقساط</button><button class="danger" onclick="deleteInstallmentAccount(${ac.id})">حذف پروفایل</button></div>`;
+ }).join('')||'<p class="muted">هنوز پروفایلی ساخته نشده است.</p>';
+}
+function openInstallmentAccount(i){
+ const ac=get('installmentAccounts').find(x=>x.id===i);if(!ac)return installments();
+ const rows=get('installments').filter(x=>x.accountId===i).sort((a,b)=>(persianDateToComparable(a.due)||0)-(persianDateToComparable(b.due)||0));
+ shell(`${ac.kind} • ${esc(ac.name)}`,`<p>کل: ${fmt(ac.total)} | باقی‌مانده: ${fmt(rows.filter(x=>!x.paid).length)}</p><button class="secondary" onclick="installments()">بازگشت به پروفایل‌ها</button>`);
+ $('#list').innerHTML=rows.map(x=>`<div class="item"><div class="info"><b>${esc(x.title)} • ${fmt(x.amount)} تومان</b><small>سررسید: ${esc(x.due)} • ${x.paid?'✅ پرداخت‌شده':dueLabel(x.due)}</small></div>${x.paid?'':`<button onclick="markInstallmentPaid(${x.id})">تسویه شد</button>`}<button class="danger" onclick="deleteInstallment(${x.id})">حذف قسط</button></div>`).join('')||'<p>قسطی باقی نمانده است.</p>';
+}
+function deleteInstallmentAccount(i){if(!confirm('پروفایل و تمام اقساط مربوط به آن حذف شود؟'))return;put('installmentAccounts',get('installmentAccounts').filter(x=>x.id!==i));put('installments',get('installments').filter(x=>x.accountId!==i));installments()}
+function markInstallmentPaid(i){let a=get('installments'),x=a.find(v=>v.id===i);if(x){x.paid=true;x.paidAt=js(...today());put('installments',a);const ac=get('installmentAccounts').find(v=>v.id===x.accountId);if(ac)ac.remaining=Math.max(0,ac.remaining-1);put('installmentAccounts',get('installmentAccounts'));if(x.accountId)openInstallmentAccount(x.accountId);else installments()}}
+function deleteInstallment(i){if(confirm('این قسط حذف شود؟')){const a=get('installments'),x=a.find(v=>v.id===i);put('installments',a.filter(v=>v.id!==i));if(x?.accountId){const ac=get('installmentAccounts').find(v=>v.id===x.accountId);if(ac)ac.remaining=Math.max(0,ac.remaining-1);put('installmentAccounts',get('installmentAccounts'));openInstallmentAccount(x.accountId)}else installments()}}
 function renderDueList(){const el=document.querySelector('#dueList');if(!el)return;const rows=dueItems();el.innerHTML=rows.length?rows.map(x=>`<div class="item"><div class="info"><b>${esc(x.title)} ${x.person?'• '+esc(x.person):''}</b><small>سررسید ${esc(x.due)} • ${dueLabel(x.due)} • ${fmt(x.amount)} تومان</small></div></div>`).join(''):'<p class="muted">فعلاً قسط عقب‌افتاده یا سه روز آینده‌ای وجود ندارد.</p>'}
 async function enableDueReminders(){if(!('Notification'in window)){alert('این مرورگر از اعلان پشتیبانی نمی‌کند.');return}const p=await Notification.requestPermission();if(p==='granted'){localStorage.setItem(K+'dueReminder','1');alert('اعلان اقساط فعال شد.');checkDueReminders();installments()}else alert('اجازه اعلان داده نشد. تنظیمات اعلان مرورگر را بررسی کن.')}
 function disableDueReminders(){localStorage.setItem(K+'dueReminder','0');alert('اعلان اقساط غیرفعال شد.');installments()}
