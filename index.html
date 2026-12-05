@@ -9,12 +9,12 @@ const $=s=>document.querySelector(s),K='jb2_',get=k=>JSON.parse(localStorage.get
 function g2j(gy,gm,gd){let a=[0,31,59,90,120,151,181,212,243,273,304,334],gy2=gm>2?gy+1:gy,days=355666+365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+a[gm-1],jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}let jm,jd;if(days<186){jm=1+Math.floor(days/31);jd=1+days%31}else{jm=7+Math.floor((days-186)/30);jd=1+(days-186)%30}return[jy,jm,jd]}
 function j2g(y,m,d){y+=1595;let z=-355668+365*y+Math.floor(y/33)*8+Math.floor((y%33+3)/4)+d+(m<7?(m-1)*31:(m-7)*30+186),gy=400*Math.floor(z/146097);z%=146097;if(z>36524){gy+=100*Math.floor(--z/36524);z%=36524;if(z>=365)z++}gy+=4*Math.floor(z/1461);z%=1461;if(z>365){gy+=Math.floor((z-1)/365);z=(z-1)%365}let gd=z+1,ds=[0,31,(gy%4===0&&gy%100!==0)||gy%400===0?29:28,31,30,31,30,31,31,30,31,30,31],gm=1;while(gm<=12&&gd>ds[gm])gd-=ds[gm++];return[gy,gm,gd]}
 const today=()=>g2j(...[new Date().getFullYear(),new Date().getMonth()+1,new Date().getDate()]),js=(y,m,d)=>`${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`,iso=s=>{let [y,m,d]=s.split(/[/-]/).map(Number),a=j2g(y,m,d);return `${a[0]}-${String(a[1]).padStart(2,'0')}-${String(a[2]).padStart(2,'0')}`},jinput=(n='date')=>`<input name="${n}" placeholder="تاریخ شمسی مانند ۱۴۰۵/۰۲/۱۵" value="${js(...today())}" required>`;
-const names=[['calendar','🗓️','تقویم و وقایع'],['income','📥','درآمدها'],['expense','📤','هزینه‌ها'],['debt','🤝','طلب و بدهی'],['count','⏳','شمارش معکوس'],['calc','🧮','ماشین‌حساب'],['habit','🎯','عادت روزانه'],['percent','📊','محاسبه درصد'],['links','🔗','مدیریت لینک'],['shop','🛒','لیست خرید'],['notes','📝','یادداشت'],['backup','💾','پشتیبان'],['quote','💡','جمله قصار روز']];
+const names=[['calendar','🗓️','تقویم و وقایع'],['income','📥','درآمدها'],['expense','📤','هزینه‌ها'],['debt','🤝','طلب و بدهی'],['installments','🧾','سررسید اقساط'],['count','⏳','شمارش معکوس'],['calc','🧮','ماشین‌حساب'],['habit','🎯','عادت روزانه'],['percent','📊','محاسبه درصد'],['links','🔗','مدیریت لینک'],['shop','🛒','لیست خرید'],['notes','📝','یادداشت'],['backup','💾','پشتیبان'],['quote','💡','جمله قصار روز']];
 let current='',cy=today()[0],cm=today()[1],sd=today();names.forEach(([k,e,n])=>{let b=document.createElement('button');b.className='tool';b.innerHTML=`<span>${e}</span><b>${n}</b>`;b.onclick=()=>show(k);b.dataset.k=k;$('#nav').append(b)});
 function shell(t,h){$('#app').innerHTML=`<h3>${t}</h3>${h}<div id="list"></div>`}
 function readPersonPhoto(file){return new Promise((resolve,reject)=>{if(!file)return resolve('');if(!file.type.startsWith('image/'))return reject(new Error('لطفاً یک فایل تصویری انتخاب کن.'));let r=new FileReader();r.onerror=()=>reject(new Error('خواندن عکس ناموفق بود.'));r.onload=()=>{let im=new Image();im.onerror=()=>reject(new Error('تصویر قابل خواندن نیست.'));im.onload=()=>{let c=document.createElement('canvas'),max=320,scale=Math.min(1,max/Math.max(im.width,im.height));c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',.72))};im.src=r.result};r.readAsDataURL(file)})}
 function personAvatar(person,large=false){return person.photo?`<img class="person-avatar ${large?'large':''}" src="${person.photo}" alt="عکس ${esc(person.name)}">`:`<span class="person-avatar ${large?'large':''}" style="display:inline-flex;align-items:center;justify-content:center">👤</span>`}function form(id,fn){$(id).onsubmit=e=>{e.preventDefault();try{fn(new FormData(e.target))}catch(x){alert(x.message)}}}function del(k,i){put(k,get(k).filter(x=>x.id!==i));show(current)}
-function show(k){current=k;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x.dataset.k===k));({calendar,income,expense,debt,count,calc,habit,percent,links,shop,notes,backup,quote}[k])()}
+function show(k){current=k;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x.dataset.k===k));({calendar,income,expense,debt,installments,count,calc,habit,percent,links,shop,notes,backup,quote}[k])()}
 function calendar(){let ev=get('events'),days=cm<=6?31:cm<=11?30:29,first=j2g(cy,cm,1),off=(new Date(first[0],first[1]-1,first[2]).getDay()+1)%7,month=['','فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][cm],h=`<div class="row"><button class="secondary" onclick="move(-1)">ماه قبل</button><b style="text-align:center">${month} ${fmt(cy)}</b><button class="secondary" onclick="move(1)">ماه بعد</button></div><div class="calendar">${['ش','ی','د','س','چ','پ','ج'].map(x=>`<b class="muted">${x}</b>`).join('')}${'<i></i>'.repeat(off)}${Array.from({length:days},(_,i)=>{let d=i+1,s=js(cy,cm,d);return `<button class="day ${sd.join('/')===s?'sel':''} ${ev.some(x=>x.date===s)?'dot':''}" onclick="pick(${d})">${d}</button>`}).join('')}</div><p>وقایع ${js(...sd)}</p><form id="f"><input name="title" placeholder="عنوان واقعه" required><textarea name="desc" placeholder="توضیحات"></textarea><button>ثبت واقعه</button></form>`;shell('🗓️ تقویم شمسی',h);form('#f',f=>{ev.unshift({id:id(),title:f.get('title'),desc:f.get('desc'),date:js(...sd)});put('events',ev);calendar()});$('#list').innerHTML=ev.filter(x=>x.date===js(...sd)).map(x=>`<div class="item"><div class="info"><b>${esc(x.title)}</b><small>${esc(x.desc)}</small></div><button class="danger" onclick="del('events',${x.id})">حذف</button></div>`).join('')||'<p class="muted">واقعه‌ای ثبت نشده.</p>'}
 function move(n){cm+=n;if(cm>12){cm=1;cy++}if(cm<1){cm=12;cy--}sd=[cy,cm,1];calendar()}function pick(d){sd=[cy,cm,d];calendar()}
 function accountingLedger(type){let all=get('expenses'),a=all.filter(x=>x.type===type),people=get('people'),sum=a.reduce((n,x)=>n+(+x.amount||0),0),title=type==='درآمد'?'درآمدها':'هزینه‌ها';shell((type==='درآمد'?'📥 ':'📤 ')+title,`<form id="af"><input name="title" placeholder="شرح ${title}" required><div class="row"><input name="amount" type="number" min="1" placeholder="مبلغ تومان" required><input name="cat" placeholder="دسته‌بندی / منبع"></div><select name="personId"><option value="">بدون ارتباط با شخص (شخصی)</option>${people.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>${jinput()}<textarea name="memo" placeholder="توضیحات (اختیاری)"></textarea><button>ثبت ${type}</button></form><div class="summary"><div>مجموع ${title}<b>${fmt(sum)} تومان</b></div><div>تعداد ثبت‌ها<b>${fmt(a.length)}</b></div><div>اشخاص مرتبط<b>${fmt(new Set(a.filter(x=>x.personId).map(x=>x.personId)).size)}</b></div></div><button class="secondary" onclick="debt()">رفتن به پروفایل اشخاص</button>`);form('#af',f=>{let pid=f.get('personId');let data=get('expenses');data.unshift({id:id(),type,amount:+f.get('amount'),title:f.get('title'),cat:f.get('cat'),date:f.get('date'),memo:f.get('memo'),personId:pid?Number(pid):null});put('expenses',data);accountingLedger(type)});$('#list').innerHTML=a.map(x=>{let person=people.find(p=>p.id===x.personId)||people.find(p=>p.name===x.person);return `<div class="item"><div class="info"><b>${esc(x.title)}</b><small>${esc(x.date||'')} • ${esc(x.cat||'بدون دسته‌بندی')} • ${person?'👤 '+esc(person.name):'شخصی'}</small></div><b>${fmt(x.amount)} تومان</b><button class="danger" onclick="del('expenses',${x.id});accountingLedger('${type}')">حذف</button></div>`}).join('')||'<p class="muted">هنوز موردی ثبت نشده است.</p>'}
@@ -25,10 +25,7 @@ function debt(){
  shell('🤝 حسابداری و پرونده اشخاص',`<div class="summary"><div>طلب باقی‌مانده<b>${fmt(r)}</b></div><div>بدهی باقی‌مانده<b>${fmt(p)}</b></div><div>مانده خالص<b>${fmt(r-p)}</b></div></div>
  <div class="row"><button onclick="personForm()">＋ ایجاد پروفایل شخص</button><button class="secondary" onclick="debtForm()">＋ ثبت طلب / بدهی</button></div>
  <div class="row"><button class="secondary" onclick="exportAccountingCSV()">📊 خروجی Excel (CSV)</button><button class="secondary" onclick="printAccountingReport()">📄 چاپ / ذخیره PDF</button></div>
- <div class="badge" style="display:block;margin:10px 0">🔔 یادآوری سررسیدها <span id="reminderStatus"></span><div class="row"><button onclick="enableDueReminders()">فعال‌سازی اعلان‌ها</button><button class="secondary" onclick="disableDueReminders()">غیرفعال‌سازی</button></div><small class="muted">برای اعلان مرورگر باید اجازه اعلان بدهی. یادآوری در این نسخه هنگام باز بودن سایت یا مراجعه دوباره به آن بررسی می‌شود.</small></div>
- <h4>سررسیدهای نزدیک و گذشته</h4><div id="dueList"></div>
  <h4>پروفایل اشخاص (${people.length})</h4><p class="muted">برای هر شخص یک پرونده جدا بساز؛ سوابق مالی و مانده حساب او در پروفایل نمایش داده می‌شود.</p>`);
- const rs=localStorage.getItem(K+'dueReminder')==='1'?'فعال':'غیرفعال';const st=document.querySelector('#reminderStatus');if(st)st.textContent='('+rs+')';renderDueList();
  $('#list').innerHTML=people.map(x=>{let rows=a.filter(v=>v.person===x.name),credit=rows.filter(v=>v.type==='طلب').reduce((s,v)=>s+v.amount-v.paid,0),owed=rows.filter(v=>v.type==='بدهی').reduce((s,v)=>s+v.amount-v.paid,0);return `<div class="item"><div class="info">${personAvatar(x)}<b>${esc(x.name)}</b><small>${esc(x.phone||'بدون شماره تماس')} • ${rows.length} تراکنش • مانده خالص ${fmt(credit-owed)}</small></div><button onclick="personProfile(${x.id})">مشاهده پرونده</button><button class="danger" onclick="deletePerson(${x.id})">حذف شخص</button></div>`}).join('')||'<p class="muted">هنوز پروفایلی نساخته‌ای.</p>';
 }
 function deletePerson(pid){
@@ -127,43 +124,33 @@ function dueLabel(s){
   return diff<0?'⚠️ سررسید گذشته':diff===0?'⏰ سررسید امروز':`⏳ ${diff} روز مانده`;
 }
 function dueItems(){
-  const today=new Date();today.setHours(0,0,0,0);
-  return get('debts').filter(x=>(+x.amount||0)>(+x.paid||0)&&x.due)
-    .map(x=>({...x,_time:persianDateToComparable(x.due)}))
-    .filter(x=>x._time!==null && x._time<=today.getTime()+3*86400000)
-    .sort((a,b)=>a._time-b._time);
+ const today=new Date();today.setHours(0,0,0,0);
+ return get('installments').filter(x=>!x.paid&&x.due)
+  .map(x=>({...x,_time:persianDateToComparable(x.due)}))
+  .filter(x=>x._time!==null&&x._time<=today.getTime()+3*86400000).sort((a,b)=>a._time-b._time);
 }
-function renderDueList(){
-  const el=document.querySelector('#dueList'); if(!el)return;
-  const rows=dueItems();
-  el.innerHTML=rows.length?rows.map(x=>`<div class="item"><div class="info"><b>${esc(x.person)} • ${x.type}</b><small>سررسید ${esc(x.due)} • ${dueLabel(x.due)} • مانده ${fmt(x.amount-x.paid)} تومان</small></div></div>`).join(''):'<p class="muted">فعلاً سررسید عقب‌افتاده یا سه روز آینده‌ای وجود ندارد.</p>';
+function installments(){
+ const a=get('installments'),people=get('people'),unpaid=a.filter(x=>!x.paid),sum=unpaid.reduce((n,x)=>n+(+x.amount||0),0);
+ shell('🧾 مدیریت اقساط و سررسیدها',`<div class="summary"><div>کل اقساط<b>${fmt(a.length)}</b></div><div>پرداخت‌نشده<b>${fmt(unpaid.length)}</b></div><div>مانده اقساط<b>${fmt(sum)} تومان</b></div></div>
+ <div class="badge" style="display:block;margin:10px 0">🔔 اعلان سررسید اقساط <span id="reminderStatus"></span><div class="row"><button onclick="enableDueReminders()">فعال‌سازی اعلان‌ها</button><button class="secondary" onclick="disableDueReminders()">غیرفعال‌سازی</button></div><small class="muted">یادآوری‌ها هنگام باز بودن سایت یا مراجعه دوباره بررسی می‌شوند؛ با بسته بودن کامل سایت اعلان پس‌زمینه ارسال نمی‌شود.</small></div>
+ <h4>اقساط نزدیک و عقب‌افتاده</h4><div id="dueList"></div><h4>＋ ثبت قسط جدید</h4>
+ <form id="if"><input name="title" placeholder="عنوان قسط / بابت چه چیزی؟" required><div class="row"><input name="amount" type="number" min="1" placeholder="مبلغ قسط (تومان)" required><input name="due" placeholder="سررسید شمسی ۱۴۰۵/۰۲/۱۵" required></div><select name="person"><option value="">بدون ارتباط با شخص</option>${people.map(x=>`<option>${esc(x.name)}</option>`).join('')}</select><textarea name="memo" placeholder="توضیحات (اختیاری)"></textarea><button>ثبت قسط</button></form><h4>همه اقساط</h4>`);
+ const st=document.querySelector('#reminderStatus');if(st)st.textContent='('+(localStorage.getItem(K+'dueReminder')==='1'?'فعال':'غیرفعال')+')';renderDueList();
+ form('#if',f=>{if(persianDateToComparable(f.get('due'))===null)return alert('تاریخ سررسید را به شکل ۱۴۰۵/۰۲/۱۵ وارد کن.');let x=get('installments');x.unshift({id:id(),title:f.get('title'),amount:+f.get('amount'),due:f.get('due'),person:f.get('person'),memo:f.get('memo'),paid:false});put('installments',x);installments()});
+ $('#list').innerHTML=a.map(x=>`<div class="item"><div class="info"><b>${esc(x.title)} • ${fmt(x.amount)} تومان</b><small>${esc(x.person||'بدون شخص')} • سررسید: ${esc(x.due)} • ${x.paid?'✅ پرداخت‌شده':dueLabel(x.due)}</small></div>${x.paid?'':`<button onclick="markInstallmentPaid(${x.id})">تسویه شد</button>`}<button class="danger" onclick="deleteInstallment(${x.id})">حذف</button></div>`).join('')||'<p class="muted">هنوز قسطی ثبت نشده است.</p>';
 }
-async function enableDueReminders(){
-  if(!('Notification' in window)){alert('این مرورگر از اعلان پشتیبانی نمی‌کند.');return}
-  const p=await Notification.requestPermission();
-  if(p==='granted'){localStorage.setItem(K+'dueReminder','1');alert('یادآوری سررسید فعال شد.');checkDueReminders();debt()}
-  else alert('اجازه اعلان داده نشد. تنظیمات اعلان مرورگر را بررسی کن.');
-}
-function disableDueReminders(){localStorage.setItem(K+'dueReminder','0');alert('یادآوری سررسید غیرفعال شد.');debt()}
-function checkDueReminders(){
-  if(localStorage.getItem(K+'dueReminder')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;
-  const rows=dueItems(),todayKey=new Date().toISOString().slice(0,10),sent=JSON.parse(localStorage.getItem(K+'dueSent')||'{}');
-  rows.forEach(x=>{
-    const key=String(x.id)+'_'+todayKey;
-    if(!sent[key]){
-      const title=x._time<Date.now()-86400000?'سررسید پرداخت گذشته است':x._time<=new Date().setHours(23,59,59,999)?'سررسید پرداخت امروز است':'سررسید پرداخت نزدیک است';
-      new Notification(title,{body:`${x.person} • ${x.type} • مانده ${fmt(x.amount-x.paid)} تومان • ${x.due}`});
-      sent[key]=1;
-    }
-  });
-  localStorage.setItem(K+'dueSent',JSON.stringify(sent));
-}
+function markInstallmentPaid(i){let a=get('installments'),x=a.find(v=>v.id===i);if(x){x.paid=true;x.paidAt=js(...today());put('installments',a);installments()}}
+function deleteInstallment(i){if(confirm('این قسط حذف شود؟')){put('installments',get('installments').filter(x=>x.id!==i));installments()}}
+function renderDueList(){const el=document.querySelector('#dueList');if(!el)return;const rows=dueItems();el.innerHTML=rows.length?rows.map(x=>`<div class="item"><div class="info"><b>${esc(x.title)} ${x.person?'• '+esc(x.person):''}</b><small>سررسید ${esc(x.due)} • ${dueLabel(x.due)} • ${fmt(x.amount)} تومان</small></div></div>`).join(''):'<p class="muted">فعلاً قسط عقب‌افتاده یا سه روز آینده‌ای وجود ندارد.</p>'}
+async function enableDueReminders(){if(!('Notification'in window)){alert('این مرورگر از اعلان پشتیبانی نمی‌کند.');return}const p=await Notification.requestPermission();if(p==='granted'){localStorage.setItem(K+'dueReminder','1');alert('اعلان اقساط فعال شد.');checkDueReminders();installments()}else alert('اجازه اعلان داده نشد. تنظیمات اعلان مرورگر را بررسی کن.')}
+function disableDueReminders(){localStorage.setItem(K+'dueReminder','0');alert('اعلان اقساط غیرفعال شد.');installments()}
+function checkDueReminders(){if(localStorage.getItem(K+'dueReminder')!=='1'||!('Notification'in window)||Notification.permission!=='granted')return;const rows=dueItems(),todayKey=new Date().toISOString().slice(0,10),sent=JSON.parse(localStorage.getItem(K+'dueSent')||'{}');rows.forEach(x=>{const key=String(x.id)+'_'+todayKey;if(!sent[key]){const title=x._time<Date.now()-86400000?'سررسید قسط گذشته است':x._time<=new Date().setHours(23,59,59,999)?'سررسید قسط امروز است':'سررسید قسط نزدیک است';new Notification(title,{body:`${x.title} ${x.person?'• '+x.person:''} • ${fmt(x.amount)} تومان • ${x.due}`});sent[key]=1}});localStorage.setItem(K+'dueSent',JSON.stringify(sent))}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function exportAccountingCSV(){
   const people=get('people'), debts=get('debts'), ledger=get('expenses');
   const rows=[['نوع','شرح/شخص','مبلغ','پرداخت‌شده','مانده','تاریخ','سررسید','دسته‌بندی','توضیحات']];
   ledger.forEach(x=>{const p=people.find(p=>p.id===x.personId);rows.push([x.type,x.title,x.amount,'','',x.date,'',x.cat,x.memo|| (p?p.name:'شخصی')])});
-  debts.forEach(x=>rows.push([x.type,x.person,x.amount,x.paid,x.amount-x.paid,x.date,x.due||'', '',x.memo||'']));
+  debts.forEach(x=>rows.push([x.type,x.person,x.amount,x.paid,x.amount-x.paid,x.date,x.due||'', '',x.memo||'']));get('installments').forEach(x=>rows.push(['قسط',x.title,x.amount,x.paid?x.amount:0,x.paid?0:x.amount,'',x.due||'','',x.memo||'']));
   const csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='jabe-abzar-accounting.csv';a.click();URL.revokeObjectURL(a.href);
 }
@@ -176,6 +163,6 @@ function printAccountingReport(){
   w.document.close();
 }
 
-function backup(){shell('💾 پشتیبان‌گیری',`<p>برای حفظ اطلاعات، فایل پشتیبان بگیر.</p><button onclick="exportB()">دانلود فایل پشتیبان</button><input id="restore" type="file" accept="application/json"><button class="secondary" onclick="restoreB()">بازیابی فایل</button>`)}function exportB(){let o={};['events','expenses','debts','counts','habits','links','shop','notes','quoteFavorites','people'].forEach(k=>o[k]=get(k));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='jabe-abzar-backup.json';a.click()}function restoreB(){let f=$('#restore').files[0];if(!f)return alert('ابتدا فایل را انتخاب کن');let r=new FileReader();r.onload=()=>{try{let o=JSON.parse(r.result);Object.entries(o).forEach(([k,v])=>{if(Array.isArray(v))put(k,v)});alert('بازیابی شد');backup()}catch(e){alert('فایل معتبر نیست')}};r.readAsText(f)}
+function backup(){shell('💾 پشتیبان‌گیری',`<p>برای حفظ اطلاعات، فایل پشتیبان بگیر.</p><button onclick="exportB()">دانلود فایل پشتیبان</button><input id="restore" type="file" accept="application/json"><button class="secondary" onclick="restoreB()">بازیابی فایل</button>`)}function exportB(){let o={};['events','expenses','debts','installments','counts','habits','links','shop','notes','quoteFavorites','people'].forEach(k=>o[k]=get(k));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='jabe-abzar-backup.json';a.click()}function restoreB(){let f=$('#restore').files[0];if(!f)return alert('ابتدا فایل را انتخاب کن');let r=new FileReader();r.onload=()=>{try{let o=JSON.parse(r.result);Object.entries(o).forEach(([k,v])=>{if(Array.isArray(v))put(k,v)});alert('بازیابی شد');backup()}catch(e){alert('فایل معتبر نیست')}};r.readAsText(f)}
 $('#theme').onclick=()=>{let d=document.documentElement.dataset.dark!=='1';document.documentElement.dataset.dark=d?'1':'0';localStorage.setItem(K+'dark',d?'1':'0')};document.documentElement.dataset.dark=localStorage.getItem(K+'dark')||'0';show('quote');checkDueReminders();setInterval(()=>{if(current==='count')tick();checkDueReminders()},60*60*1000);if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
