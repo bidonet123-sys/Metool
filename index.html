@@ -29,7 +29,19 @@ function debt(){
  <h4>سررسیدهای نزدیک و گذشته</h4><div id="dueList"></div>
  <h4>پروفایل اشخاص (${people.length})</h4><p class="muted">برای هر شخص یک پرونده جدا بساز؛ سوابق مالی و مانده حساب او در پروفایل نمایش داده می‌شود.</p>`);
  const rs=localStorage.getItem(K+'dueReminder')==='1'?'فعال':'غیرفعال';const st=document.querySelector('#reminderStatus');if(st)st.textContent='('+rs+')';renderDueList();
- $('#list').innerHTML=people.map(x=>{let rows=a.filter(v=>v.person===x.name),credit=rows.filter(v=>v.type==='طلب').reduce((s,v)=>s+v.amount-v.paid,0),owed=rows.filter(v=>v.type==='بدهی').reduce((s,v)=>s+v.amount-v.paid,0);return `<div class="item"><div class="info">${personAvatar(x)}<b>${esc(x.name)}</b><small>${esc(x.phone||'بدون شماره تماس')} • ${rows.length} تراکنش • مانده خالص ${fmt(credit-owed)}</small></div><button onclick="personProfile(${x.id})">مشاهده پرونده</button></div>`}).join('')||'<p class="muted">هنوز پروفایلی نساخته‌ای.</p>';
+ $('#list').innerHTML=people.map(x=>{let rows=a.filter(v=>v.person===x.name),credit=rows.filter(v=>v.type==='طلب').reduce((s,v)=>s+v.amount-v.paid,0),owed=rows.filter(v=>v.type==='بدهی').reduce((s,v)=>s+v.amount-v.paid,0);return `<div class="item"><div class="info">${personAvatar(x)}<b>${esc(x.name)}</b><small>${esc(x.phone||'بدون شماره تماس')} • ${rows.length} تراکنش • مانده خالص ${fmt(credit-owed)}</small></div><button onclick="personProfile(${x.id})">مشاهده پرونده</button><button class="danger" onclick="deletePerson(${x.id})">حذف شخص</button></div>`}).join('')||'<p class="muted">هنوز پروفایلی نساخته‌ای.</p>';
+}
+function deletePerson(pid){
+ const people=get('people'),person=people.find(x=>x.id===pid);if(!person)return debt();
+ const debts=get('debts'),expenses=get('expenses');
+ const linkedDebts=debts.filter(x=>x.person===person.name).length;
+ const linkedExpenses=expenses.filter(x=>x.personId===pid).length;
+ const message=`شخص «${person.name}» حذف شود؟\n\nهمراه با او ${linkedDebts} تراکنش طلب/بدهی و ${linkedExpenses} درآمد/هزینه مرتبط نیز برای همیشه حذف می‌شود.\nاین کار قابل بازگشت نیست.`;
+ if(!confirm(message))return;
+ put('people',people.filter(x=>x.id!==pid));
+ put('debts',debts.filter(x=>x.person!==person.name));
+ put('expenses',expenses.filter(x=>x.personId!==pid));
+ debt();
 }
 function personForm(){shell('👤 ایجاد پروفایل شخص',`<form id="pf"><input name="name" placeholder="نام و نام خانوادگی" required><input name="phone" placeholder="شماره تماس (اختیاری)"><label>عکس شخص (اختیاری)<input name="photo" type="file" accept="image/*"></label><small class="muted">عکس به‌صورت فشرده روی همین دستگاه ذخیره می‌شود.</small><textarea name="memo" placeholder="توضیحات و یادداشت درباره شخص"></textarea><button>ذخیره پروفایل</button><button type="button" class="secondary" onclick="debt()">بازگشت</button></form>`);$('#pf').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),a=get('people'),name=f.get('name').trim();if(a.some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert('برای این شخص قبلاً پروفایل ساخته‌ای.');try{let photo=await readPersonPhoto(f.get('photo'));a.push({id:id(),name,phone:f.get('phone'),memo:f.get('memo'),photo,created:js(...today())});put('people',a);debt()}catch(err){alert(err.message)}}}
 function debtForm(personName=''){let people=get('people');shell('💳 ثبت تراکنش حسابداری',`<form id="df"><select name="person" required>${people.map(x=>`<option ${x.name===personName?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="row"><select name="type"><option>طلب</option><option>بدهی</option></select><input name="amount" type="number" min="1" placeholder="مبلغ کل تومان" required></div>${jinput()}<input name="due" placeholder="سررسید شمسی (اختیاری)"><textarea name="memo" placeholder="شرح تراکنش"></textarea><button>ثبت تراکنش</button><button type="button" class="secondary" onclick="debt()">بازگشت</button></form>`);form('#df',f=>{let a=get('debts');a.unshift({id:id(),type:f.get('type'),person:f.get('person'),amount:+f.get('amount'),paid:0,date:f.get('date'),due:f.get('due'),memo:f.get('memo')});put('debts',a);let person=people.find(x=>x.name===f.get('person'));personProfile(person.id)})}
