@@ -161,8 +161,8 @@ function installments(){
  });
  const currentAccounts=get('installmentAccounts');
  $('#list').innerHTML=currentAccounts.map(ac=>{
-   const rows=get('installments').filter(x=>x.accountId===ac.id), left=rows.filter(x=>!x.paid), paid=ac.total-left.length;
-   return `<div class="item"><div class="info"><b>${ac.kind==='بانک'?'🏦':'🏢'} ${esc(ac.name)}</b><small>کل اقساط: ${fmt(ac.total)} • پرداخت‌شده: ${fmt(paid)} • باقی‌مانده: ${fmt(left.length)}<br>مبلغ هر قسط: ${fmt(ac.amount)} تومان • سررسید بعدی: ${esc(left[0]?.due||'تسویه کامل')}</small></div><button onclick="openInstallmentAccount(${ac.id})">مشاهده اقساط</button><button class="danger" onclick="deleteInstallmentAccount(${ac.id})">حذف پروفایل</button></div>`;
+   const rows=get('installments').filter(x=>x.accountId===ac.id), left=rows.filter(x=>!x.paid), paid=ac.total-left.length, leftAmount=left.reduce((n,x)=>n+(Number(x.amount)||0),0);
+   return `<div class="item"><div class="info"><b>${ac.kind==='بانک'?'🏦':'🏢'} ${esc(ac.name)}</b><small>کل اقساط: ${fmt(ac.total)} • پرداخت‌شده: ${fmt(paid)} • باقی‌مانده: ${fmt(left.length)}<br><b>جمع مبلغ اقساط مانده: ${fmt(leftAmount)} تومان</b><br>مبلغ هر قسط: ${fmt(ac.amount)} تومان • سررسید بعدی: ${esc(left[0]?.due||'تسویه کامل')}</small></div><button onclick="openInstallmentAccount(${ac.id})">مشاهده اقساط</button><button class="danger" onclick="deleteInstallmentAccount(${ac.id})">حذف پروفایل</button></div>`;
  }).join('')||'<p class="muted">هنوز پروفایلی ساخته نشده است.</p>';
 }
 function openInstallmentAccount(i){
